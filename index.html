@@ -36,7 +36,7 @@ button {width: 100%; padding: 15px; margin-top: 20px; background: #ff6b35; color
 <script>
 let items = [];
 async function loadCSV() {
- const response = await fetch("data_produkty.csv");
+ const response = await fetch("./data_produkty.csv");
  const text = await response.text();
  parseCSV(text);
  renderItems();
