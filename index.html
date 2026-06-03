@@ -3,99 +3,222 @@
 <head>
 <meta charset="UTF-8">
 <title>GlassGuard - Ochrana telefonu</title>
+
 <style>
-body {font-family: Arial; background: #eef3f8; margin: 0;}
-header {background: #1f3c88; color: white; text-align: center; padding: 20px;}
-.logo {font-size: 32px; font-weight: bold;}
-.slogan {font-size: 14px; opacity: 0.8;}
-.container {max-width: 600px; margin: 30px auto; background: white; padding: 25px; border-radius: 12px;}
-.item {display: flex; justify-content: space-between; margin: 10px 0;}
-input[type="number"] {width: 60px;}
-.form input {width: 100%; padding: 10px; margin-top: 10px;}
-#celkem, #pocet {font-weight: bold; margin-top: 10px; text-align: center;}
-button {width: 100%; padding: 15px; margin-top: 20px; background: #ff6b35; color: white; border: none; font-size: 18px; border-radius: 8px; cursor: pointer;}
+body {
+    font-family: Arial;
+    background: #eef3f8;
+    margin: 0;
+}
+
+header {
+    background: #1f3c88;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.logo {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.slogan {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.container {
+    max-width: 600px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.item {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0;
+}
+
+input[type="number"] {
+    width: 60px;
+}
+
+.form input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+#celkem, #pocet {
+    font-weight: bold;
+    margin-top: 10px;
+    text-align: center;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 20px;
+    background: #ff6b35;
+    color: white;
+    border: none;
+    font-size: 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">📱 GlassGuard</div>
-<div class="slogan">Chrání tvůj telefon každý den</div>
+    <div class="logo">📱 GlassGuard</div>
+    <div class="slogan">Chrání tvůj telefon každý den</div>
 </header>
+
 <div class="container">
-<div id="items"></div>
-<div id="celkem">Celková cena: 0 Kč</div>
-<div id="pocet">Počet kusů: 0</div>
-<div class="form">
-<input type="text" id="jmeno" placeholder="Jméno">
-<input type="text" id="prijmeni" placeholder="Příjmení">
-<input type="email" id="email" placeholder="E-mail">
-<input type="tel" id="telefon" placeholder="Telefon">
+
+    <div id="items"></div>
+
+    <div id="celkem">Celková cena: 0 Kč</div>
+    <div id="pocet">Počet kusů: 0</div>
+
+    <div class="form">
+        <input type="text" id="jmeno" placeholder="Jméno">
+        <input type="text" id="prijmeni" placeholder="Příjmení">
+        <input type="email" id="email" placeholder="E-mail">
+        <input type="tel" id="telefon" placeholder="Telefon">
+    </div>
+
+    <button onclick="odeslatObjednavku()">ODESLAT OBJEDNÁVKU</button>
+
 </div>
-<button onclick="odeslatObjednavku()">ODESLAT OBJEDNÁVKU</button>
-</div>
+
 <script>
+
 let items = [];
+
+// ✅ načtení CSV
 async function loadCSV() {
- const response = await fetch("./data_produkty.csv");
- const text = await response.text();
- parseCSV(text);
- renderItems();
+    try {
+        const response = await fetch("data_produkty.csv?t=" + Date.now());
+        const text = await response.text();
+        parseCSV(text);
+        renderItems();
+    } catch (err) {
+        alert("Chyba načítání CSV!");
+        console.error(err);
+    }
 }
+
+// ✅ OPRAVENÉ parsování CSV
 function parseCSV(text) {
- const lines = text.split("
-");
- for (let i = 1; i < lines.length; i++) {
-  const [nazev, cena] = lines[i].split(";");
-  if (nazev && cena) {
-   items.push({nazev: nazev.trim(), cena: parseFloat(cena), mnozstvi: 0});
-  }
- }
+    items = [];
+
+    const lines = text.split(/\r?\n/);
+
+    for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        const parts = line.split(";");
+        if (parts.length < 2) continue;
+
+        items.push({
+            nazev: parts[0].trim(),
+            cena: parseFloat(parts[1]),
+            mnozstvi: 0
+        });
+    }
 }
+
+// ✅ vykreslení
 function renderItems() {
- const container = document.getElementById("items");
- items.forEach((item, index) => {
-  const div = document.createElement("div");
-  div.className = "item";
-  div.innerHTML = `<span>${item.nazev} (${item.cena} Kč)</span>
-  <input type="number" min="0" value="0" onchange="updateItem(${index}, this.value)">`;
-  container.appendChild(div);
- });
+    const container = document.getElementById("items");
+    container.innerHTML = "";
+
+    items.forEach((item, index) => {
+        const div = document.createElement("div");
+        div.className = "item";
+
+        div.innerHTML = `
+            <span>${item.nazev} (${item.cena} Kč)</span>
+            <input type="number" min="0" value="0"
+                onchange="updateItem(${index}, this.value)">
+        `;
+
+        container.appendChild(div);
+    });
 }
+
+// ✅ změna množství
 function updateItem(index, value) {
- items[index].mnozstvi = parseInt(value) || 0;
- updateSummary();
+    items[index].mnozstvi = parseInt(value) || 0;
+    updateSummary();
 }
+
+// ✅ přepočet
 function updateSummary() {
- let celkem = 0; let pocet = 0;
- items.forEach(item => {celkem += item.cena * item.mnozstvi; pocet += item.mnozstvi;});
- document.getElementById("celkem").innerText = "Celková cena: " + celkem + " Kč";
- document.getElementById("pocet").innerText = "Počet kusů: " + pocet;
+    let celkem = 0;
+    let pocet = 0;
+
+    items.forEach(item => {
+        celkem += item.cena * item.mnozstvi;
+        pocet += item.mnozstvi;
+    });
+
+    document.getElementById("celkem").innerText =
+        "Celková cena: " + celkem + " Kč";
+
+    document.getElementById("pocet").innerText =
+        "Počet kusů: " + pocet;
 }
+
+// ✅ odeslání objednávky
 function odeslatObjednavku() {
- const jmeno = document.getElementById("jmeno").value;
- const prijmeni = document.getElementById("prijmeni").value;
- const email = document.getElementById("email").value;
- const telefon = document.getElementById("telefon").value;
- if (!jmeno || !prijmeni || !email || !telefon) {alert("Vyplň všechny kontaktní údaje!"); return;}
- const objednavka = items.filter(i => i.mnozstvi > 0);
- if (objednavka.length === 0) {alert("Nevybral jsi žádné zboží!"); return;}
- let text = "Objednávka:
 
-";
- objednavka.forEach(i => {text += `${i.nazev} - ${i.mnozstvi} ks
-`;});
- text += "
-" + document.getElementById("celkem").innerText + "
+    const jmeno = document.getElementById("jmeno").value;
+    const prijmeni = document.getElementById("prijmeni").value;
+    const email = document.getElementById("email").value;
+    const telefon = document.getElementById("telefon").value;
 
-";
- text += "Zákazník:
-" + jmeno + " " + prijmeni + "
-" + email + "
-" + telefon;
- const mailto = `mailto:app@kostka-skola.cz?subject=Objednávka&body=${encodeURIComponent(text)}`;
- window.location.href = mailto;
+    if (!jmeno || !prijmeni || !email || !telefon) {
+        alert("Vyplň všechny kontaktní údaje!");
+        return;
+    }
+
+    const objednavka = items.filter(i => i.mnozstvi > 0);
+
+    if (objednavka.length === 0) {
+        alert("Nevybral jsi žádné zboží!");
+        return;
+    }
+
+    let text = "Objednávka:\n\n";
+
+    objednavka.forEach(i => {
+        text += `${i.nazev} - ${i.mnozstvi} ks\n`;
+    });
+
+    text += "\n" + document.getElementById("celkem").innerText + "\n\n";
+
+    text += "Zákazník:\n";
+    text += jmeno + " " + prijmeni + "\n";
+    text += email + "\n";
+    text += telefon;
+
+    const mailto = `mailto:app@kostka-skola.cz?subject=Objednávka&body=${encodeURIComponent(text)}`;
+
+    window.location.href = mailto;
 }
+
+// start
 loadCSV();
+
 </script>
+
 </body>
 </html>
